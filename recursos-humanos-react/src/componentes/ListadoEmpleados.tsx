@@ -3,6 +3,7 @@ import type { Empleado } from '../interfaces/Empleado';
 import { NumericFormat } from 'react-number-format';
 import { obtenerEmpleados } from '../servicios/empleadoService';
 import { departamentosLegibles } from '../constantes/Departamento';
+import { Link } from 'react-router';
 
 export default function ListadoEmpleados() {
 
@@ -32,6 +33,7 @@ export default function ListadoEmpleados() {
                         <th scope="col">Empleado</th>
                         <th scope="col">Departamento</th>
                         <th scope="col">Sueldo</th>
+                        <th scope="col" className="text-center"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,11 +43,16 @@ export default function ListadoEmpleados() {
                         <tr key={empleado.idEmpleado}>
                             <th scope="row">{empleado.idEmpleado}</th>
                             <td>{empleado.nombreEmpleado}</td>
-                            <td>{departamentosLegibles[empleado.departamentoEmpleado]}</td>
+                            <td>{empleado.departamentoEmpleado? departamentosLegibles[empleado.departamentoEmpleado]: "Sin Asignar"}</td>
                             <td><NumericFormat value={empleado.sueldo}
                                 displayType={'text'}
                                 thousandSeparator="," prefix={'$'}
                                 decimalScale={2} fixedDecimalScale/>
+                            </td>
+                            <td className="text-center"> 
+                                <div>
+                                    <Link to={`/editar/${empleado.idEmpleado}`} className="btn btn-warning btn-sm me-3">Editar</Link>
+                                </div>
                             </td>
                         </tr>
                     ))}
