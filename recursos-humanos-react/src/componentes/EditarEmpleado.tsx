@@ -2,8 +2,9 @@ import { Link, useNavigate, useParams } from "react-router";
 import { departamentosLegibles } from "../constantes/Departamento";
 import { useEffect, useState, type ChangeEvent, type SubmitEvent } from "react";
 import type { Empleado } from "../interfaces/Empleado";
-import { agregarEmpleado, obtenerEmpleado } from "../servicios/empleadoService";
+import { actualizarEmpleado, obtenerEmpleado } from "../servicios/empleadoService";
 import axios from "axios";
+import { obtenerMensajeError } from "../utilidades/errores";
 
 
 export default function EditarEmpleado() {
@@ -12,7 +13,11 @@ export default function EditarEmpleado() {
 
     const { id } = useParams();
 
+    const idEmpleado = Number(id);
+
     const [enviando, setEnviando] = useState<boolean>(false);
+
+    const [cargando, setCargando] = useState<boolean>(true);
 
     const [empleado, setEmpleado] = useState<Empleado>({
         nombreEmpleado: '',
@@ -20,44 +25,34 @@ export default function EditarEmpleado() {
         sueldo: 0
     });
 
+    const [mensajeError, setMensajeError] = useState<string>('');
+
     useEffect(() => {
-        // Aquí podrías cargar los datos del empleado si estás editando uno existente
-        const idEmpleado = Number(id);
         if(!Number.isInteger(idEmpleado)){
             navegacion('/', {replace: true});
             return;
-        } else{
-            buscarEmpleado(idEmpleado);
-        }
-    }, [id]);
+        } 
 
-
-
-    const buscarEmpleado = async (idEmpleado: number) => {
-        try {
-            const resultado = await obtenerEmpleado(idEmpleado);
-            const empleadoCargado = ({...resultado.data, departamentoEmpleado: resultado.data.departamentoEmpleado ?? ''});
-            setEmpleado(empleadoCargado);
-            console.log(empleadoCargado.departamentoEmpleado);
-            console.log(empleadoCargado)
-        } catch (error) {
-            let mensaje = '';
-            if (axios.isAxiosError(error) && error.response?.status === 404) {
-                mensaje = error.response.data?.mensaje ?? "Empleado no encontrado";
-                console.log(mensaje);
-                navegacion('/', {replace: true});
-                return;
-            } else if(axios.isAxiosError(error) && error.response){
-                mensaje = error.response.data?.mensaje ?? "Error inesperado y la solicitud no pudo ser procesada";
-            } else {
-                mensaje = "No se pudo conectar con el servidor";
+        const cargarEmpleado = async () => {
+            try {
+                const resultado = await obtenerEmpleado(idEmpleado);
+                setEmpleado({
+                    ...resultado.data,
+                    departamentoEmpleado: resultado.data.departamentoEmpleado ?? ''
+                });
+                setCargando(false);
+            } catch (error) {
+                if(axios.isAxiosError(error) && error.response?.status === 404){
+                    navegacion('/', {replace: true});
+                    return;
+                }
+                setMensajeError(obtenerMensajeError(error));
+                console.error(error);
             }
-            setMensajeError(mensaje);
-            console.log(mensaje);
         }
-    }
 
-    const [mensajeError, setMensajeError] = useState<string>('');
+        cargarEmpleado();
+    }, [idEmpleado, navegacion]);
 
     const { nombreEmpleado, departamentoEmpleado, sueldo } = empleado;
 
@@ -76,18 +71,13 @@ export default function EditarEmpleado() {
             departamentoEmpleado: empleado.departamentoEmpleado || undefined // Convertir cadena vacía a undefined si no se selecciona un departamento
         }
         try {
-            await agregarEmpleado(empleadoEnviar);
+            await actualizarEmpleado(idEmpleado, empleadoEnviar);
             //Redireccionar a la pagina principal
             navegacion("/");
         } catch (error) {
-            let mensaje = '';
-            if (axios.isAxiosError(error) && error.response) {
-                mensaje = error.response.data?.mensaje ?? "Error inesperado y la solicitud no pudo ser procesada";
-            } else {
-                mensaje = "No se pudo conectar con el servidor";
-            }
+            const mensaje = obtenerMensajeError(error);
             setMensajeError(mensaje);
-            console.error(mensaje);
+            console.error(error);
 
         } finally {
             setEnviando(false); // Reactivar el botón de envío después de la solicitud
@@ -132,7 +122,7 @@ export default function EditarEmpleado() {
                     <input type="number" step="any" className="form-control" id="sueldo" name='sueldo' min={0} value={sueldo} onChange={onInputChange} />
                 </div>
                 <div className="text-center">
-                    <button type="submit" className="btn btn-warning btn-sm me-3" disabled={enviando}>
+                    <button type="submit" className="btn btn-warning btn-sm me-3" disabled={cargando || enviando}>
                         {enviando ? 'Guardando...' : 'Guardar'}
                     </button>
                     <Link to="/" className="btn btn-danger btn-sm">Regresar</Link>

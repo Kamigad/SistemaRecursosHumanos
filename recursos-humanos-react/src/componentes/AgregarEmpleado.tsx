@@ -3,7 +3,7 @@ import { departamentosLegibles } from "../constantes/Departamento";
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import type { Empleado } from "../interfaces/Empleado";
 import { agregarEmpleado } from "../servicios/empleadoService";
-import axios from "axios";
+import { obtenerMensajeError } from "../utilidades/errores";
 
 
 export default function AgregarEmpleado() {
@@ -41,12 +41,7 @@ export default function AgregarEmpleado() {
             //Redireccionar a la pagina principal
             navegacion("/");
         } catch (error) {
-            let mensaje = '';
-            if (axios.isAxiosError(error) && error.response) {
-                mensaje = error.response.data?.mensaje ?? "Error inesperado y la solicitud no pudo ser procesada";
-            } else {
-                mensaje= "No se pudo conectar con el servidor";   
-            }
+            const mensaje = obtenerMensajeError(error);
             setMensajeError(mensaje);
             console.error(mensaje); 
             
